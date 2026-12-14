@@ -227,12 +227,10 @@ export function useGameMutations({
   }
 
   async function forfeitGame() {
-    // Uses a SECURITY DEFINER function so it can update all players' rows
-    // regardless of RLS (which would otherwise block updating opponents' rows)
-    await supabase.rpc('forfeit_game', {
-      p_game_id: gameId,
-      p_forfeit_user_id: user.id,
-    })
+    // SECURITY DEFINER wrapper: forfeits the signed-in player's own seat
+    // (checked server-side) and updates every player's row past RLS.
+    const { error } = await supabase.rpc('wordy_forfeit_game', { p_game_id: gameId })
+    if (error) console.error('forfeit failed:', error)
     // Reload immediately so profiles/players are fresh before the banner renders
     await loadGame()
     setForfeitModal(false)
